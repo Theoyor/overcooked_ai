@@ -15,6 +15,7 @@ import pygame
 if not hasattr(np, "Inf"):
     np.Inf = np.inf
 
+from agent_def import TrainedAgent
 from overcooked_ai_py.agents.agent import Agent, AgentPair, GreedyHumanModel, RandomAgent
 from overcooked_ai_py.mdp.actions import Action
 from overcooked_ai_py.mdp.overcooked_env import OvercookedEnv
@@ -31,7 +32,12 @@ class MyAgent(Agent):
         return action, {}
 
 
+CHECKPOINT = None  # set from --checkpoint
+
+
 def make_agents(env):
+    if CHECKPOINT:  # your trained agent plays both cooks (self-play policy)
+        return AgentPair(TrainedAgent(CHECKPOINT, env.mlam), TrainedAgent(CHECKPOINT, env.mlam))
     # HARDCODED: both players use the built-in greedy heuristic agent.
     # Swap for e.g. AgentPair(MyAgent(), GreedyHumanModel(env.mlam)) or RandomAgent.
     a0 = GreedyHumanModel(env.mlam)
@@ -53,7 +59,10 @@ def main():
     p.add_argument("--horizon", type=int, default=400)
     p.add_argument("--fps", type=float, default=6.0)
     p.add_argument("--max-steps", type=int, default=0, help="stop after N steps (0 = run until closed)")
+    p.add_argument("--checkpoint", default=None, help="e.g. checkpoints/latest.pt (from train.py)")
     args = p.parse_args()
+    global CHECKPOINT
+    CHECKPOINT = args.checkpoint
 
     mdp = OvercookedGridworld.from_layout_name(args.layout)
     env = OvercookedEnv.from_mdp(mdp, horizon=args.horizon, info_level=0)
